@@ -1300,6 +1300,13 @@ export class MetricsBroadcaster {
         applyHistoryMetricAggregates(payload.metrics, aggregateForWrite),
         attachment.clientIp
       );
+      if (attachment.asnTag && state.asnTagWritten !== attachment.asnTag) {
+        state.asnTagWritten = attachment.asnTag;
+        this.agentHistoryWrites.set(serverId, state);
+        this.env.DB.prepare('UPDATE servers SET tags = ? WHERE id = ? AND COALESCE(tags, \'\') != ?')
+          .bind(attachment.asnTag, serverId, attachment.asnTag).run()
+          .catch((e) => console.warn('[asn-tag] DO update failed:', e?.message || e));
+      }
       await saveMetricsHistory(
         this.env.DB,
         serverId,
@@ -1499,6 +1506,9 @@ export class MetricsBroadcaster {
       // 握手请求头里的来源 IP 随连接保存：后续帧上报无法再拿到握手头，
       // 探针公网 IP 为空时用它按地址族补位。
       clientIp: resolveClientIpFromRequest(request),
+      asnTag: request.cf?.asn
+        ? `AS${request.cf.asn}${request.cf.asOrganization ? ` · ${request.cf.asOrganization}` : ''}`
+        : '',
       reportIntervalMs: AGENT_DEFAULT_HISTORY_WRITE_INTERVAL_MS,
       wssReportIntervalMs: DEFAULT_WSS_REPORT_INTERVAL * 1000,
       wssScheduleCheckAfter: nextHour.getTime(),

@@ -693,6 +693,17 @@ async function handleUpdateCore(request, env, ctx, discovery, authState = null) 
 
     const id = serverDetail.id;
 
+    // 自动记录 ASN + 运营商到 tags：Cloudflare 连接自带 asn/asOrganization，
+    // 新机器首次上报即写入，出口 IP 变化后自动更新。仅变化时写库。
+    const asnTag = request.cf?.asn
+      ? `AS${request.cf.asn}${request.cf.asOrganization ? ` · ${request.cf.asOrganization}` : ''}`
+      : '';
+    if (asnTag && asnTag !== (serverDetail.tags || '')) {
+      ctx.waitUntil(env.DB.prepare('UPDATE servers SET tags = ? WHERE id = ?').bind(asnTag, id).run()
+        .then(() => clearServerDetailCache())
+        .catch((e) => console.warn('[asn-tag] update failed:', e?.message || e)));
+    }
+
     if (
       Object.prototype.hasOwnProperty.call(data, 'rx_correction') ||
       Object.prototype.hasOwnProperty.call(data, 'tx_correction')
