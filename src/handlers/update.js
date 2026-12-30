@@ -696,7 +696,7 @@ async function handleUpdateCore(request, env, ctx, discovery, authState = null) 
     // 自动记录 ASN + 运营商到 tags：Cloudflare 连接自带 asn/asOrganization，
     // 新机器首次上报即写入，出口 IP 变化后自动更新。仅变化时写库。
     const asnTag = request.cf?.asn
-      ? `AS${request.cf.asn}${request.cf.asOrganization ? ` · ${request.cf.asOrganization}` : ''}`
+      ? `AS${request.cf.asn}${request.cf.asOrganization ? ` · ${request.cf.asOrganization.replace(/ Data Communication.*$/, '').replace(/ Corporation$/, '')}` : ''}`
       : '';
     if (asnTag && asnTag !== (serverDetail.tags || '')) {
       ctx.waitUntil(env.DB.prepare('UPDATE servers SET tags = ? WHERE id = ?').bind(asnTag, id).run()

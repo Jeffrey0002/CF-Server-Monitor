@@ -1507,7 +1507,7 @@ export class MetricsBroadcaster {
       // 探针公网 IP 为空时用它按地址族补位。
       clientIp: resolveClientIpFromRequest(request),
       asnTag: request.cf?.asn
-        ? `AS${request.cf.asn}${request.cf.asOrganization ? ` · ${request.cf.asOrganization}` : ''}`
+        ? `AS${request.cf.asn}${request.cf.asOrganization ? ` · ${request.cf.asOrganization.replace(/ Data Communication.*$/, '').replace(/ Corporation$/, '')}` : ''}`
         : '',
       reportIntervalMs: AGENT_DEFAULT_HISTORY_WRITE_INTERVAL_MS,
       wssReportIntervalMs: DEFAULT_WSS_REPORT_INTERVAL * 1000,
